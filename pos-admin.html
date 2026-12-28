@@ -190,6 +190,7 @@
                         <option value="" selected disabled>請選擇門市</option>
                         <option value="高雄">高雄總部</option>
                         <option value="台中">台中門市</option>
+                        <option value="台北">台北快閃店</option>
                     </select>
                     <button onclick="registerThisDevice()">📍 登記為門市裝置</button>
                 </div>
@@ -213,10 +214,10 @@
                 </table>
                 <div class="input-group">
                     <input type="text" id="newStaffName" placeholder="新員工名字">
-                    <select id="newStaffStore"><option value="">兩店都有</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                    <select id="newStaffStore"><option value="">每家都有</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                     <button onclick="addStaff()">➕ 新增員工</button>
                 </div>
-                <p class="hint">密碼是 4～6 位數字，只有員工本人知道，打卡時要輸入。門市選「高雄」或「台中」，前台打卡和結帳的「銷售人員」就只會在那家門市出現；選「兩店都有」兩邊都會出現。</p>
+                <p class="hint">密碼是 4～6 位數字，只有員工本人知道，打卡時要輸入。門市選「高雄」「台中」或「台北」，前台打卡和結帳的「銷售人員」就只會在那家門市出現；選「每家都有」每家都會出現。</p>
             </div>
         </div>
 
@@ -249,7 +250,7 @@
                 <label>📅 <input type="date" id="closeFrom" onchange="loadCloses()"></label>
                 <span>～</span>
                 <label><input type="date" id="closeTo" onchange="loadCloses()"></label>
-                <select id="closeStore" onchange="loadCloses()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                <select id="closeStore" onchange="loadCloses()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                 <button onclick="loadCloses()">🔄 重新整理</button>
                 <button class="secondary" onclick="exportCloses()">⬇️ 匯出 Excel</button>
                 <button class="secondary" onclick="printCloses()">🖨️ 列印</button>
@@ -282,7 +283,7 @@
                 <div class="input-group">
                     <select id="pcStaff"></select>
                     <select id="pcType"><option value="in">上班</option><option value="out">下班</option></select>
-                    <select id="pcStore"><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                    <select id="pcStore"><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                     <input type="datetime-local" id="pcTime">
                     <input type="text" id="pcNote" placeholder="備註（例：忘記打卡）" maxlength="200">
                 </div>
@@ -347,6 +348,7 @@
                     <input type="number" id="newPrice" placeholder="價格">
                     <input type="number" id="newGaoxiong" placeholder="高雄庫存">
                     <input type="number" id="newTaizhong" placeholder="台中庫存">
+                    <input type="number" id="newTaipei" placeholder="台北庫存">
                 </div>
                 <span id="createButtons">
                     <button onclick="createProduct()">➕ 新增商品</button>
@@ -363,12 +365,12 @@
             <datalist id="categoryList"></datalist>
             <datalist id="seriesList"></datalist>
 
-            <p class="hint">💡 高雄、台中、單價可以直接點數字修改，按 Enter 或點旁邊就會自動儲存。</p>
+            <p class="hint">💡 高雄、台中、台北、單價可以直接點數字修改，按 Enter 或點旁邊就會自動儲存。</p>
             <div id="categoryFilter" class="filter-bar"></div>
 
             <table id="inventoryTable">
                 <thead>
-                    <tr><th class="sort-col" title="拖拉 ⠿ 或按 ▲▼ 調整順序">排序</th><th class="check-col"><input type="checkbox" id="checkAll" title="全選" onchange="toggleChecks(visibleIds(), this.checked)"></th><th>商品</th><th>高雄</th><th>台中</th><th>合計</th><th>單價</th><th>狀態</th></tr>
+                    <tr><th class="sort-col" title="拖拉 ⠿ 或按 ▲▼ 調整順序">排序</th><th class="check-col"><input type="checkbox" id="checkAll" title="全選" onchange="toggleChecks(visibleIds(), this.checked)"></th><th>商品</th><th>高雄</th><th>台中</th><th>台北</th><th>合計</th><th>單價</th><th>狀態</th></tr>
                 </thead>
                 <tbody></tbody>
             </table>
@@ -393,7 +395,7 @@
 
             <!-- 篩選 / 匯入匯出 -->
             <div class="filter-bar" style="align-items: center;">
-                <select id="salesStore" onchange="renderSales()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                <select id="salesStore" onchange="renderSales()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                 <select id="salesStaff" onchange="renderSales()"><option value="">全部員工</option></select>
                 <select id="salesPayment" onchange="renderSales()">
                     <option value="">全部付款方式</option><option>現金</option><option>LINE Pay</option><option>信用卡</option><option value="__none">未記錄</option>
@@ -435,7 +437,7 @@
                 <button class="quick-range" onclick="setStaffRange('all')">全部</button>
             </div>
             <div class="filter-bar" style="align-items: center; margin-top: 10px;">
-                <select id="staffStore" onchange="renderStaffStats()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                <select id="staffStore" onchange="renderStaffStats()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                 <button onclick="loadStaffStats()">🔄 重新整理</button>
                 <button class="secondary" onclick="exportStaffStats()">⬇️ 匯出 Excel</button>
                 <button class="secondary" onclick="printStaffStats()">🖨️ 列印</button>
@@ -443,7 +445,7 @@
             <div id="staffSummaryBox" class="stat-box"></div>
             <table id="staffTable">
                 <thead>
-                    <tr><th>員工名稱</th><th>結帳單數</th><th>商品件數</th><th>銷售金額</th><th>折扣</th><th>高雄金額</th><th>台中金額</th><th></th></tr>
+                    <tr><th>員工名稱</th><th>結帳單數</th><th>商品件數</th><th>銷售金額</th><th>折扣</th><th>高雄金額</th><th>台中金額</th><th>台北金額</th><th></th></tr>
                 </thead>
                 <tbody></tbody>
             </table>
@@ -468,7 +470,7 @@
                     <option value="">全部狀態</option><option value="requested">已叫貨（待出貨）</option>
                     <option value="shipped">已出貨（待進貨）</option><option value="received">已進貨</option><option value="cancelled">已取消</option>
                 </select>
-                <select id="tfTarget" onchange="loadTransfers()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                <select id="tfTarget" onchange="loadTransfers()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                 <button onclick="loadTransfers()">🔄 重新整理</button>
                 <button class="secondary" onclick="exportTransfers()">⬇️ 匯出 Excel</button>
                 <button class="secondary" onclick="printTransfers()">🖨️ 列印</button>
@@ -495,7 +497,7 @@
                 <button class="quick-range" onclick="setStocktakeRange('all')">全部</button>
             </div>
             <div class="filter-bar" style="align-items: center; margin-top: 10px;">
-                <select id="stStore" onchange="loadStocktake()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                <select id="stStore" onchange="loadStocktake()"><option value="">全部門市</option><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                 <button onclick="openStocktakeForm()">📝 開始盤點</button>
                 <button onclick="loadStocktake()">🔄 重新整理</button>
                 <button class="secondary" onclick="exportStocktakes()">⬇️ 匯出 Excel</button>
@@ -506,7 +508,7 @@
             <div id="stocktakeForm" class="section" hidden>
                 <h3>📝 新增盤點</h3>
                 <div class="input-group">
-                    <select id="stFormStore" onchange="renderStocktakeForm()"><option value="高雄">高雄總部</option><option value="台中">台中</option></select>
+                    <select id="stFormStore" onchange="renderStocktakeForm()"><option value="高雄">高雄總部</option><option value="台中">台中</option><option value="台北">台北快閃店</option></select>
                     <input type="date" id="stFormDate" title="盤點日期">
                     <input type="text" id="stFormStaff" maxlength="30" placeholder="盤點人">
                     <input type="text" id="stFormNote" maxlength="500" placeholder="備註（選填）">
@@ -541,8 +543,11 @@
         // 留空時使用本站（後台與 API 在同一個 Railway 服務）
         // 後台和 API 在同一個網站
         const API_URL = () => window.location.origin;
-        // 門市顯示名稱（資料裡還是「高雄」「台中」，只有畫面上高雄顯示成總部）
-        const storeName = (s) => (s === '高雄' ? '高雄總部' : `${s}門市`);
+        // 門市顯示名稱（資料裡還是「高雄」「台中」「台北」，只有畫面上高雄顯示成總部、台北顯示成快閃店）
+        const storeName = (s) => (s === '高雄' ? '高雄總部' : s === '台北' ? '台北快閃店' : `${s}門市`);
+        // 門市 → 商品庫存欄位；三家合計
+        const STORE_KEYS = { '高雄': 'gaoxiong', '台中': 'taizhong', '台北': 'taipei' };
+        const stockTotal = (p) => (p.gaoxiong || 0) + (p.taizhong || 0) + (p.taipei || 0);
         let products = [];
 
         // 讀取 API，失敗時丟出錯誤訊息
@@ -1402,7 +1407,7 @@
                         </td>
                         <td>${escHtml(s.name)}</td>
                         <td><select data-staff="${escHtml(s.name)}" onchange="setStaffStore(this)">
-                            ${[['', '兩店都有'], ['高雄', '高雄'], ['台中', '台中']].map(([v, label]) =>
+                            ${[['', '每家都有'], ['高雄', '高雄'], ['台中', '台中'], ['台北', '台北']].map(([v, label]) =>
                                 `<option value="${v}" ${(s.store || '') === v ? 'selected' : ''}>${label}</option>`).join('')}
                         </select></td>
                         <td>${s.has_pin ? '<span style="color:#2b8a3e">✅ 已設定</span>' : '<span style="color:#e03131">❌ 未設定（不能打卡）</span>'}</td>
@@ -1738,7 +1743,7 @@
                         <tr data-punch="${p.id}">
                             <td><input type="datetime-local" class="p-time" value="${toLocalInput(p.created_at)}"></td>
                             <td><select class="p-type"><option value="in" ${p.type === 'in' ? 'selected' : ''}>上班</option><option value="out" ${p.type === 'out' ? 'selected' : ''}>下班</option></select></td>
-                            <td><select class="p-store"><option value="高雄" ${p.store === '高雄' ? 'selected' : ''}>高雄總部</option><option value="台中" ${p.store === '台中' ? 'selected' : ''}>台中</option></select></td>
+                            <td><select class="p-store"><option value="高雄" ${p.store === '高雄' ? 'selected' : ''}>高雄總部</option><option value="台中" ${p.store === '台中' ? 'selected' : ''}>台中</option><option value="台北" ${p.store === '台北' ? 'selected' : ''}>台北快閃店</option></select></td>
                             <td><input type="text" class="p-note" value="${escHtml(p.note || '')}" maxlength="200" style="width: 140px;"></td>
                             <td style="color:#888">${escHtml(p.device_name || '')}</td>
                             <td style="white-space: nowrap;">
@@ -1843,7 +1848,7 @@
                 <button onclick="setAllCollapsed(true)">▸ 全部收合</button>
                 <button onclick="setAllCollapsed(false)">▾ 全部展開</button>`;
 
-            // 填充表格：每個大分類一個標題列，附高雄／台中小計；數字可以直接點來改
+            // 填充表格：每個大分類一個標題列，附高雄／台中／台北小計；數字可以直接點來改
             const cell = (p, field) => `<td><input type="number" class="cell-input ${p[field] < 0 ? 'negative' : ''}"
                 value="${p[field]}" data-id="${p.id}" data-field="${field}"
                 onchange="saveCell(this)" onkeydown="if (event.key === 'Enter') this.blur()"></td>`;
@@ -1863,7 +1868,8 @@
                         <td>${escHtml(productLabel(p))}</td>
                         ${cell(p, 'gaoxiong')}
                         ${cell(p, 'taizhong')}
-                        ${stockCell(p.gaoxiong + p.taizhong)}
+                        ${cell(p, 'taipei')}
+                        ${stockCell(stockTotal(p))}
                         ${cell(p, 'price')}
                         <td><button class="status-toggle ${p.active ? 'on' : 'off'}" onclick="toggleProductActive(${p.id}, this)"
                             title="點一下切換上架 / 下架">${p.active ? '🟢 上架中' : '⚪ 下架中'}</button></td>
@@ -1923,7 +1929,7 @@
         }
 
         const FORM_FIELDS = { newCategory: 'category', newSeries: 'series', newName: 'name',
-                              newPrice: 'price', newGaoxiong: 'gaoxiong', newTaizhong: 'taizhong' };
+                              newPrice: 'price', newGaoxiong: 'gaoxiong', newTaizhong: 'taizhong', newTaipei: 'taipei' };
         let formKey = '';
 
         // 上方「商品」區塊依勾選數量切換：
@@ -1969,16 +1975,16 @@
             const val = (id) => document.getElementById(id).value.trim();
             const num = (id) => val(id) === '' ? null : Number(val(id));
             const mode = val('batchStockMode');
-            const gx = num('newGaoxiong'), tz = num('newTaizhong'), price = num('newPrice');
+            const gx = num('newGaoxiong'), tz = num('newTaizhong'), tp = num('newTaipei'), price = num('newPrice');
             const category = val('newCategory'), series = val('newSeries');
             const clearName = document.getElementById('batchClearName').checked;
             const name = clearName ? '' : val('newName');   // '' = 清除；undefined = 不改
 
-            if ([gx, tz, price].some(n => n !== null && (!Number.isInteger(n) || n < 0))) {
+            if ([gx, tz, tp, price].some(n => n !== null && (!Number.isInteger(n) || n < 0))) {
                 alert('庫存和價格請填 0 以上的整數');
                 return;
             }
-            if (gx === null && tz === null && price === null && !category && !series && !name && !clearName) {
+            if (gx === null && tz === null && tp === null && price === null && !category && !series && !name && !clearName) {
                 alert('請至少填一個要修改的欄位');
                 return;
             }
@@ -1988,6 +1994,7 @@
             const changes = [
                 gx !== null && `高雄庫存${modeText} ${gx}`,
                 tz !== null && `台中庫存${modeText} ${tz}`,
+                tp !== null && `台北庫存${modeText} ${tp}`,
                 price !== null && `價格改為 ${price}`,
                 category && `大分類改為「${category}」`,
                 series && `系列改為「${series}」`,
@@ -2000,9 +2007,9 @@
             let failed = 0;
             for (const p of list) {
                 try {
-                    if (gx !== null || tz !== null) {
+                    if (gx !== null || tz !== null || tp !== null) {
                         await postJson('/api/inventory/update', {
-                            product_id: p.id, gaoxiong: newStock(p.gaoxiong, gx), taizhong: newStock(p.taizhong, tz)
+                            product_id: p.id, gaoxiong: newStock(p.gaoxiong, gx), taizhong: newStock(p.taizhong, tz), taipei: newStock(p.taipei || 0, tp)
                         });
                     }
                     if (price !== null || category || series || name || clearName) {
@@ -2049,9 +2056,9 @@
         // 庫存表的大分類標題列（多一個勾選框，可勾整個分類）
         function inventoryGroupRow(g) {
             const collapsed = collapsedCategories.has(g.category);
-            return groupHeaderRow(g, 6).replace('<tr class="group-row"',
+            return groupHeaderRow(g, 7).replace('<tr class="group-row"',
                 `<tr class="group-row" ondragover="dragOverCategory(event)" ondragleave="this.classList.remove('drop-above', 'drop-below')" ondrop="dropCategory(event)"`)
-                .replace('<td colspan="6">',
+                .replace('<td colspan="7">',
                 `<td class="sort-cell">
                     <span class="drag-handle" draggable="true" title="拖拉移動整個分類"
                           ondragstart="dragStartCategory(event)" ondragend="dragEndCategory()">⠿</span>
@@ -2061,7 +2068,7 @@
                  </td>
                  <td><input type="checkbox" class="group-check" data-category="${g.category}"
                     onchange="toggleChecks(products.filter(p => p.category === this.dataset.category).map(p => p.id), this.checked)"></td>
-                 <td colspan="6" class="group-title" onclick="toggleCategory(this.closest('tr').dataset.category)">
+                 <td colspan="7" class="group-title" onclick="toggleCategory(this.closest('tr').dataset.category)">
                  ${TILE_CATEGORIES.includes(g.category) ? tileThumb(`cat:${g.category}`, `${g.category} 的前台圖卡`) : ''}`);
         }
 
@@ -2085,7 +2092,7 @@
             if (g.items.findIndex(x => x.series === p.series) !== i) return '';
             return `<tr class="series-row" data-cat="${escHtml(g.category)}" ${collapsedCategories.has(g.category) ? 'hidden' : ''}>
                 <td></td><td></td>
-                <td colspan="6">${tileThumb(`series:${g.category}|${p.series}`, `${p.series} 的前台圖卡`)}<b>${escHtml(p.series)}</b></td>
+                <td colspan="7">${tileThumb(`series:${g.category}|${p.series}`, `${p.series} 的前台圖卡`)}<b>${escHtml(p.series)}</b></td>
             </tr>`;
         }
 
@@ -2098,10 +2105,10 @@
             return `<tr class="group-row gift-tiles-head">
                 <td class="sort-cell"><button class="collapse-btn" title="收合 / 展開" onclick="toggleGiftTiles()">${giftTilesOpen ? '▾' : '▸'}</button></td>
                 <td></td>
-                <td colspan="6" class="group-title" onclick="toggleGiftTiles()">禮盒卡片圖片（${GIFT_BOXES.length}）</td>
+                <td colspan="7" class="group-title" onclick="toggleGiftTiles()">禮盒卡片圖片（${GIFT_BOXES.length}）</td>
             </tr>` + GIFT_BOXES.map(name => `<tr class="series-row gift-tile-row" ${giftTilesOpen ? '' : 'hidden'}>
                 <td></td><td></td>
-                <td colspan="6">${tileThumb(`series:一口吃|${name}`, `${name} 的前台圖卡`)}<b>${escHtml(name)}</b></td>
+                <td colspan="7">${tileThumb(`series:一口吃|${name}`, `${name} 的前台圖卡`)}<b>${escHtml(name)}</b></td>
             </tr>`).join('');
         }
 
@@ -2340,7 +2347,7 @@
             }
         }
 
-        // 表格內直接修改高雄／台中庫存或單價
+        // 表格內直接修改高雄／台中／台北庫存或單價
         async function saveCell(input) {
             const p = products.find(p => p.id === parseInt(input.dataset.id));
             const field = input.dataset.field;
@@ -2363,12 +2370,12 @@
                 setTimeout(() => input.classList.remove('saved'), 1000);
 
                 // 更新這一列的合計和分類小計
-                const totalCell = input.closest('tr').children[5];
-                totalCell.outerHTML = stockCell(p.gaoxiong + p.taizhong);
+                const totalCell = input.closest('tr').children[6];
+                totalCell.outerHTML = stockCell(stockTotal(p));
                 refreshGroupHeaders();
                 // 上面表單正在修改這個商品的話，同步數字
                 if (selectedProduct() === p) {
-                    const formField = { gaoxiong: 'newGaoxiong', taizhong: 'newTaizhong', price: 'newPrice' }[field];
+                    const formField = { gaoxiong: 'newGaoxiong', taizhong: 'newTaizhong', taipei: 'newTaipei', price: 'newPrice' }[field];
                     document.getElementById(formField).value = value;
                 }
             } catch (error) {
@@ -2409,9 +2416,9 @@
         }
 
         function groupHeaderRow(g, colspan) {
-            const sum = (key) => g.items.reduce((s, p) => s + p[key], 0);
+            const sum = (key) => g.items.reduce((s, p) => s + (p[key] || 0), 0);
             return `<tr class="group-row" data-category="${g.category}"><td colspan="${colspan}">
-                ${g.category}（${g.items.length} 項）　高雄 ${sum('gaoxiong')}　台中 ${sum('taizhong')}　合計 ${sum('gaoxiong') + sum('taizhong')}
+                ${g.category}（${g.items.length} 項）　高雄 ${sum('gaoxiong')}　台中 ${sum('taizhong')}　台北 ${sum('taipei')}　合計 ${sum('gaoxiong') + sum('taizhong') + sum('taipei')}
             </td></tr>`;
         }
 
@@ -2436,7 +2443,8 @@
                     name: val('newName'),
                     price: val('newPrice'),
                     gaoxiong: val('newGaoxiong'),
-                    taizhong: val('newTaizhong')
+                    taizhong: val('newTaizhong'),
+                    taipei: val('newTaipei')
                 });
                 alert(`已新增「${p.category} / ${productLabel(p)}」，前台重新整理後就會出現`);
                 Object.keys(FORM_FIELDS).forEach(id => document.getElementById(id).value = '');
@@ -2462,7 +2470,8 @@
                 await postJson('/api/inventory/update', {
                     product_id: p.id,
                     gaoxiong: stock('newGaoxiong'),
-                    taizhong: stock('newTaizhong')
+                    taizhong: stock('newTaizhong'),
+                    taipei: stock('newTaipei')
                 });
                 alert('商品資料已更新！');
                 checkedIds.clear();
@@ -2737,7 +2746,7 @@
                     const store = String(get('store')).trim();
                     return {
                         id: get('id'), order_no: String(get('order_no')).trim(), time: normalizeDateTime(get('time')),
-                        store: store.includes('高雄') ? '高雄' : store.includes('台中') || store.includes('臺中') ? '台中' : store,
+                        store: store.includes('高雄') ? '高雄' : store.includes('台中') || store.includes('臺中') ? '台中' : store.includes('台北') || store.includes('臺北') || store.includes('板橋') ? '台北' : store,
                         staff: String(get('staff')).trim(), customer_name: String(get('customer_name')).trim(),
                         product_name: String(get('product_name')).trim(), price: get('price'), quantity: get('quantity'),
                         discount: get('discount'), total: get('total'),
@@ -2825,13 +2834,14 @@
             const rows = staffSales.filter(s => !store || s.store === store);
             const map = {};
             rows.forEach(s => {
-                const m = map[s.staff] || (map[s.staff] = { name: s.staff, orders: new Set(), items: 0, amount: 0, discount: 0, gaoxiong: 0, taizhong: 0 });
+                const m = map[s.staff] || (map[s.staff] = { name: s.staff, orders: new Set(), items: 0, amount: 0, discount: 0, gaoxiong: 0, taizhong: 0, taipei: 0 });
                 m.orders.add(s.order_no || `#${s.id}`);
                 m.items += s.quantity;
                 m.amount += s.total;
                 m.discount += s.discount || 0;
                 if (s.store === '高雄') m.gaoxiong += s.total;
                 if (s.store === '台中') m.taizhong += s.total;
+                if (s.store === '台北') m.taipei += s.total;
             });
             staffStats = Object.values(map).map(m => ({ ...m, orders: m.orders.size })).sort((a, b) => b.amount - a.amount);
 
@@ -2851,6 +2861,7 @@
                         <td style="color:#e03131">${s.discount ? '-' + ntd(s.discount) : ''}</td>
                         <td>${ntd(s.gaoxiong)}</td>
                         <td>${ntd(s.taizhong)}</td>
+                        <td>${ntd(s.taipei)}</td>
                         <td style="white-space: nowrap;">
                             <button class="row-btn" onclick="toggleStaffDetail(${i})">✏️ 編輯</button>
                             <button class="row-btn danger" onclick="deleteStaffSales(${i})">🗑️ 刪除</button>
@@ -2876,9 +2887,9 @@
             const detail = staffSales.filter(s => !store || s.store === store);
             const from = document.getElementById('staffFrom').value || '全部', to = document.getElementById('staffTo').value || '全部';
             exportXlsxSheets([
-                { name: '員工統計', rows: [['員工', '結帳單數', '商品件數', '銷售金額', '折扣', '高雄金額', '台中金額'],
-                    ...staffStats.map(s => [s.name, s.orders, s.items, s.amount, s.discount, s.gaoxiong, s.taizhong]),
-                    ['合計', ...['orders', 'items', 'amount', 'discount', 'gaoxiong', 'taizhong'].map(k => staffStats.reduce((t, s) => t + s[k], 0))]] },
+                { name: '員工統計', rows: [['員工', '結帳單數', '商品件數', '銷售金額', '折扣', '高雄金額', '台中金額', '台北金額'],
+                    ...staffStats.map(s => [s.name, s.orders, s.items, s.amount, s.discount, s.gaoxiong, s.taizhong, s.taipei]),
+                    ['合計', ...['orders', 'items', 'amount', 'discount', 'gaoxiong', 'taizhong', 'taipei'].map(k => staffStats.reduce((t, s) => t + s[k], 0))]] },
                 { name: '銷售明細', rows: [['時間', '員工', '門市', '單號', '商品', '數量', '單價', '折扣', '金額', '付款方式', '客人'],
                     ...detail.map(s => [twDateTime(s.timestamp), s.staff, s.store, s.order_no || '', s.product_name, s.quantity, s.price,
                         s.discount || 0, s.total, s.payment_method || '', s.customer_name || ''])] }
@@ -2907,11 +2918,11 @@
                 <div class="no-print"><button onclick="window.print()">🖨️ 列印</button></div>
                 <h1>${escHtml(title)}</h1>
                 <div>列印時間：${twDateTime(new Date())}</div>
-                <table><thead><tr><th>員工</th><th>結帳單數</th><th>商品件數</th><th>銷售金額</th><th>折扣</th><th>高雄金額</th><th>台中金額</th></tr></thead><tbody>
+                <table><thead><tr><th>員工</th><th>結帳單數</th><th>商品件數</th><th>銷售金額</th><th>折扣</th><th>高雄金額</th><th>台中金額</th><th>台北金額</th></tr></thead><tbody>
                 ${staffStats.map(s => `<tr><td>${escHtml(s.name)}</td><td>${s.orders}</td><td>${s.items}</td><td>${ntd(s.amount)}</td>
-                    <td>${s.discount ? '-' + ntd(s.discount) : ''}</td><td>${ntd(s.gaoxiong)}</td><td>${ntd(s.taizhong)}</td></tr>`).join('')}
+                    <td>${s.discount ? '-' + ntd(s.discount) : ''}</td><td>${ntd(s.gaoxiong)}</td><td>${ntd(s.taizhong)}</td><td>${ntd(s.taipei)}</td></tr>`).join('')}
                 </tbody><tfoot><tr><td>合計</td><td>${total('orders')}</td><td>${total('items')}</td><td>${ntd(total('amount'))}</td>
-                    <td>${total('discount') ? '-' + ntd(total('discount')) : ''}</td><td>${ntd(total('gaoxiong'))}</td><td>${ntd(total('taizhong'))}</td></tr></tfoot>
+                    <td>${total('discount') ? '-' + ntd(total('discount')) : ''}</td><td>${ntd(total('gaoxiong'))}</td><td>${ntd(total('taizhong'))}</td><td>${ntd(total('taipei'))}</td></tr></tfoot>
                 </table></body></html>`);
             win.document.close();
         }
@@ -3079,7 +3090,7 @@
             document.getElementById('stocktakeForm').hidden = true;
         }
 
-        const stocktakeSystemQty = (p) => document.getElementById('stFormStore').value === '高雄' ? p.gaoxiong : p.taizhong;
+        const stocktakeSystemQty = (p) => p[STORE_KEYS[document.getElementById('stFormStore').value]] ?? 0;
 
         function renderStocktakeForm() {
             // 換門市時保留已經填的數字
@@ -3272,7 +3283,7 @@
                 document.getElementById('staffCount').textContent = staffSet.size;
 
                 const invData = await api('/api/inventory');
-                const totalInv = invData.data.reduce((sum, p) => sum + p.gaoxiong + p.taizhong, 0);
+                const totalInv = invData.data.reduce((sum, p) => sum + stockTotal(p), 0);
                 document.getElementById('totalInventory').textContent = totalInv;
             } catch (error) {
                 console.error('刷新失敗:', error);

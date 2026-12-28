@@ -240,7 +240,7 @@
         busy = true;
         try {
             const { data: jobs } = await api('/api/print/queue');
-            setState('on', '列印站運作中', `${esc(device.name)}（${device.store === '高雄' ? '高雄總部' : esc(device.store) + '門市'}）・最後檢查 ${timeNow()}`);
+            setState('on', '列印站運作中', `${esc(device.name)}（${device.store === '高雄' ? '高雄總部' : device.store === '台北' ? '台北快閃店' : esc(device.store) + '門市'}）・最後檢查 ${timeNow()}`);
             for (const job of jobs) {
                 if (paused) break;
                 try {

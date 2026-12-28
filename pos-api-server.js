@@ -47,7 +47,7 @@ const PRODUCTS = [
   { id: 303, series: '混搭款', name: '珍味', price: 1580 },
 ];
 
-const STORE_KEYS = { '高雄': 'gaoxiong', '台中': 'taizhong' };
+const STORE_KEYS = { '高雄': 'gaoxiong', '台中': 'taizhong', '台北': 'taipei' };
 
 // 商品顯示名稱：「系列-口味」；系列和口味一樣（例如立體手拿盒）就只寫一次
 const productLabel = (p) => (!p.name || p.series === p.name ? p.series : `${p.series}-${p.name}`);
@@ -84,9 +84,11 @@ const boxGroup = (slot, p) => slot.find(g => (g.category ? p.category === g.cate
 const boxPartLabel = (g, p) => (g.prefix || '') + (g.category && p.name !== p.series ? `${p.series} ${p.name}` : p.name);
 // 一筆銷售實際扣庫存的商品：禮盒是組成的兩個商品，其他就是商品本身
 const saleParts = (sale) => (sale.bundle ? sale.bundle.items : [sale.product_id]);
-const STORES = ['高雄', '台中'];
-// 門市顯示名稱（資料裡還是「高雄」「台中」，訊息裡高雄顯示成總部）
-const storeName = (s) => (s === '高雄' ? '高雄總部' : `${s}門市`);
+const STORES = ['高雄', '台中', '台北'];
+// 門市顯示名稱（資料裡還是「高雄」「台中」「台北」，訊息裡高雄顯示成總部、台北顯示成快閃店）
+const storeName = (s) => (s === '高雄' ? '高雄總部' : s === '台北' ? '台北快閃店' : `${s}門市`);
+// 所有門市庫存欄位相加（SQL 用）
+const STOCK_SUM = Object.values(STORE_KEYS).join(' + ');
 
 async function initDb() {
   await pool.query(`
@@ -112,6 +114,8 @@ async function initDb() {
     );
     CREATE INDEX IF NOT EXISTS sales_created_at_idx ON sales (created_at);
     ALTER TABLE products ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+    -- 台北快閃店庫存（2026/12 新增第三家門市）
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS taipei INTEGER NOT NULL DEFAULT 0;
     -- 大分類（試吃、一口吃、整片兩數…），原有商品預設為「一口吃」
     ALTER TABLE products ADD COLUMN IF NOT EXISTS category TEXT NOT NULL DEFAULT '一口吃';
     -- 商品排列順序（後台可拖拉調整，前台照這個順序顯示）
@@ -254,7 +258,7 @@ async function initDb() {
       pin_hash   TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    -- 員工所屬門市：'高雄'、'台中'，NULL = 兩店都有
+    -- 員工所屬門市：'高雄'、'台中'、'台北'，NULL = 每家都有
     ALTER TABLE staff ADD COLUMN IF NOT EXISTS store TEXT;
     -- 員工排列順序（後台可拖拉調整，前台打卡和銷售人員照這個順序）
     ALTER TABLE staff ADD COLUMN IF NOT EXISTS sort_order INTEGER;
@@ -385,7 +389,7 @@ app.get(/^\/(manifest-(pos|admin)\.webmanifest|icon-(pos|admin)-(180|192|512)\.p
 app.get('/api/inventory', requireDevice, async (req, res) => {
   // 圖片本身很大，不放在清單裡；前台用 /api/products/:id/image 另外讀
   const { rows } = await pool.query(
-    `SELECT id, category, series, name, price, gaoxiong, taizhong, active, sort_order,
+    `SELECT id, category, series, name, price, gaoxiong, taizhong, taipei, active, sort_order,
             image IS NOT NULL AS has_image, image_version
      FROM products ORDER BY sort_order NULLS LAST, id`);
   res.json({ status: 'success', data: rows });
@@ -1278,7 +1282,7 @@ const LOCK_MS = 5 * 60 * 1000;
 
 // 前台：員工名單（只有名字）
 app.get('/api/staff', requireDevice, async (req, res) => {
-  // 門市裝置只拿到這家門市的人員（含兩店都有的）；後台拿全部
+  // 門市裝置只拿到這家門市的人員（含每家都有的）；後台拿全部
   const store = req.device ? req.device.store : null;
   const { rows } = await pool.query(
     'SELECT name FROM staff WHERE $1::text IS NULL OR store IS NULL OR store = $1 ORDER BY sort_order NULLS LAST, created_at, name', [store]);
@@ -1375,7 +1379,7 @@ app.post('/api/admin/staff/reorder', requireAdmin, async (req, res) => {
   res.json({ status: 'success', message: '已更新順序' });
 });
 
-// 設定員工所屬門市（空白 = 兩店都有）
+// 設定員工所屬門市（空白 = 每家都有）
 app.post('/api/admin/staff/store', requireAdmin, async (req, res) => {
   const store = STORE_KEYS[req.body?.store] ? req.body.store : null;
   const { rowCount } = await pool.query('UPDATE staff SET store = $2 WHERE name = $1', [req.body?.name, store]);
@@ -1679,7 +1683,8 @@ app.get('/api/staff/stats', requireAdmin, async (req, res) => {
             COUNT(*)::int AS sales,
             SUM(total)::int AS amount,
             COUNT(*) FILTER (WHERE store = '高雄')::int AS gaoxiong,
-            COUNT(*) FILTER (WHERE store = '台中')::int AS taizhong
+            COUNT(*) FILTER (WHERE store = '台中')::int AS taizhong,
+            COUNT(*) FILTER (WHERE store = '台北')::int AS taipei
      FROM sales ${sql}
      GROUP BY staff ORDER BY amount DESC`, params);
   res.json({ status: 'success', data: rows });
@@ -1688,8 +1693,8 @@ app.get('/api/staff/stats', requireAdmin, async (req, res) => {
 // 5. 盤點紀錄（目前庫存狀態）
 app.get('/api/stocktake', requireAdmin, async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT id, category, CASE WHEN series = name THEN name ELSE series || '-' || name END AS name, gaoxiong, taizhong,
-            gaoxiong + taizhong AS total, price
+    `SELECT id, category, CASE WHEN series = name THEN name ELSE series || '-' || name END AS name, gaoxiong, taizhong, taipei,
+            ${STOCK_SUM} AS total, price
      FROM products ORDER BY sort_order NULLS LAST, id`);
   res.json({ status: 'success', data: rows });
 });
@@ -1728,7 +1733,7 @@ async function createStocktake(b, store, date, deviceName) {
     .filter(i => Number.isInteger(i.id) && i.counted !== null);
   if (!list.length) throw new InputError('請至少填一個商品的實際數量');
 
-  const col = store === '高雄' ? 'gaoxiong' : 'taizhong';
+  const col = STORE_KEYS[store];
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -1782,7 +1787,7 @@ const deviceStore = (req) => (req.device ? req.device.store : req.query.store ||
 app.get('/api/pos/stocktake/products', requireDevice, async (req, res) => {
   const store = deviceStore(req);
   if (!STORES.includes(store)) return res.status(400).json({ status: 'error', message: '門市錯誤' });
-  const col = store === '高雄' ? 'gaoxiong' : 'taizhong';
+  const col = STORE_KEYS[store];
   const { rows } = await pool.query(
     `SELECT id, category, series, name, price, ${col} AS qty FROM products ORDER BY sort_order NULLS LAST, id`);
   res.json({ status: 'success', data: rows.map(p => ({ id: p.id, category: p.category, name: productLabel(p), price: p.price, qty: p.qty })) });
@@ -1808,7 +1813,7 @@ app.post('/api/pos/stocktakes', requireDevice, async (req, res) => {
 
 // ============ 門市調貨：叫貨 → 出貨 → 進貨 ============
 const TRANSFER_STATUS = { requested: '已叫貨', shipped: '已出貨', received: '已進貨', cancelled: '已取消' };
-const stockCol = (store) => (store === '高雄' ? 'gaoxiong' : 'taizhong');
+const stockCol = (store) => STORE_KEYS[store];
 
 // 列表：store（叫貨或出貨方是這家）、status、from / to（叫貨日期）
 async function listTransfers({ store, status, from, to, limit = 1000 }) {
@@ -1838,10 +1843,13 @@ async function getTransfer(id, client = pool) {
   return { ...t, items };
 }
 
-// 叫貨：toStore 叫貨，由另一家門市出貨（還不動庫存）
+// 叫貨：toStore 叫貨，由 b.from_store 出貨（還不動庫存）
+// 沒指定出貨門市時：高雄叫貨由台中出，其他門市叫貨由高雄總部出
 async function createTransfer(b, toStore) {
   if (!STORES.includes(toStore)) throw new InputError('請選擇叫貨的門市');
-  const fromStore = STORES.find(s => s !== toStore);
+  const fromStore = b.from_store ? b.from_store : (toStore === '高雄' ? '台中' : '高雄');
+  if (!STORES.includes(fromStore)) throw new InputError('請選擇出貨的門市');
+  if (fromStore === toStore) throw new InputError('出貨和叫貨不能是同一家門市');
   const list = (Array.isArray(b.items) ? b.items : [])
     .map(i => ({ id: Number(i.product_id), qty: toInt(i.qty, '數量') }))
     .filter(i => Number.isInteger(i.id) && i.qty);
@@ -2003,19 +2011,20 @@ app.post('/api/admin/stocktakes/delete', requireAdmin, async (req, res) => {
 
 // 6. 編輯庫存
 app.post('/api/inventory/update', requireAdmin, async (req, res) => {
-  const { product_id, gaoxiong, taizhong } = req.body || {};
+  const { product_id, gaoxiong, taizhong, taipei } = req.body || {};
+  const int = (v) => (Number.isInteger(v) ? v : null);
   const { rows: [product] } = await pool.query(
     `UPDATE products
-     SET gaoxiong = COALESCE($2, gaoxiong), taizhong = COALESCE($3, taizhong)
+     SET gaoxiong = COALESCE($2, gaoxiong), taizhong = COALESCE($3, taizhong), taipei = COALESCE($4, taipei)
      WHERE id = $1 RETURNING *`,
-    [product_id, Number.isInteger(gaoxiong) ? gaoxiong : null, Number.isInteger(taizhong) ? taizhong : null]);
+    [product_id, int(gaoxiong), int(taizhong), int(taipei)]);
   if (!product) return res.status(404).json({ status: 'error', message: '商品不存在' });
   res.json({ status: 'success', message: '庫存已更新', data: product });
 });
 
 // 8. 新增商品
 app.post('/api/products/create', requireAdmin, async (req, res) => {
-  const { category, series, name, price, gaoxiong, taizhong } = req.body || {};
+  const { category, series, name, price, gaoxiong, taizhong, taipei } = req.body || {};
   // 只有品名必填；沒填的欄位給預設值，之後可在後台修改
   const n = String(name || '').trim() || String(series || '').trim();
   if (!n) return res.status(400).json({ status: 'error', message: '請至少填口味/重量' });
@@ -2030,11 +2039,11 @@ app.post('/api/products/create', requireAdmin, async (req, res) => {
   if (dup) return res.status(400).json({ status: 'error', message: `「${c}」裡已經有「${s === n ? s : `${s}-${n}`}」了` });
 
   const { rows: [product] } = await pool.query(
-    `INSERT INTO products (id, category, series, name, price, gaoxiong, taizhong, sort_order)
-     VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM products), $1, $2, $3, $4, $5, $6,
+    `INSERT INTO products (id, category, series, name, price, gaoxiong, taizhong, taipei, sort_order)
+     VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM products), $1, $2, $3, $4, $5, $6, $7,
              (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM products))
      RETURNING *`,
-    [c, s, n, p, toInt(gaoxiong, '高雄庫存') ?? 0, toInt(taizhong, '台中庫存') ?? 0]);
+    [c, s, n, p, toInt(gaoxiong, '高雄庫存') ?? 0, toInt(taizhong, '台中庫存') ?? 0, toInt(taipei, '台北庫存') ?? 0]);
   res.json({ status: 'success', message: '商品已新增', data: product });
 });
 

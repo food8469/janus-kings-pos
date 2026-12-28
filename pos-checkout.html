@@ -458,6 +458,7 @@
             <select id="store" hidden>
                 <option value="高雄">高雄總部</option>
                 <option value="台中">台中</option>
+                <option value="台北">台北快閃店</option>
             </select>
 
             <!-- 顧客 -->
@@ -597,6 +598,7 @@
             <div style="display:flex; gap:10px;">
                 <div style="flex:1"><label>高雄庫存</label><input type="number" id="npGaoxiong" min="0" inputmode="numeric" placeholder="0"></div>
                 <div style="flex:1"><label>台中庫存</label><input type="number" id="npTaizhong" min="0" inputmode="numeric" placeholder="0"></div>
+                <div style="flex:1"><label>台北庫存</label><input type="number" id="npTaipei" min="0" inputmode="numeric" placeholder="0"></div>
             </div>
             <label>後台密碼（店長確認用）</label>
             <input type="password" id="npPass" autocomplete="off" placeholder="輸入後台密碼才能新增">
@@ -743,6 +745,7 @@
                     <option value="" selected disabled>請選擇門市</option>
                     <option value="高雄">高雄總部</option>
                     <option value="台中">台中門市</option>
+                    <option value="台北">台北快閃店</option>
                 </select>
                 <label>後台帳號</label>
                 <input type="text" id="regUser" value="admin" autocomplete="username">
@@ -800,6 +803,7 @@
                     <select id="menuStore" onchange="changeMenuStore(this.value)">
                         <option value="高雄">高雄總部</option>
                         <option value="台中">台中</option>
+                        <option value="台北">台北快閃店</option>
                     </select>
                 </div>
 
@@ -921,8 +925,12 @@
         // 前台和 API 在同一個網站
         const API_URL = () => window.location.origin;
 
-        // 門市顯示名稱（資料裡還是「高雄」「台中」，只有畫面上高雄顯示成總部）
-        const storeName = (s) => (s === '高雄' ? '高雄總部' : `${s}門市`);
+        // 門市顯示名稱（資料裡還是「高雄」「台中」「台北」，只有畫面上高雄顯示成總部、台北顯示成快閃店）
+        const storeName = (s) => (s === '高雄' ? '高雄總部' : s === '台北' ? '台北快閃店' : `${s}門市`);
+        // 門市 → 商品庫存欄位
+        const STORE_KEYS = { '高雄': 'gaoxiong', '台中': 'taizhong', '台北': 'taipei' };
+        const STORES = Object.keys(STORE_KEYS);
+        const storeStock = (item, store) => item[STORE_KEYS[store]] ?? 0;
 
         // ---- 往下拉更新（平板 App 沒有瀏覽器的重新整理鍵）----
         // 購物車空的 → 整頁重新載入（順便拿到新版本）；購物車有東西 → 只更新商品、員工、折扣，購物車保留
@@ -1088,7 +1096,7 @@
                         groups[key] = { category: p.category, name: p.series, items: [] };
                         seriesData.push(groups[key]);
                     }
-                    groups[key].items.push({ id: p.id, name: p.name, series: p.series, price: p.price, gaoxiong: p.gaoxiong, taizhong: p.taizhong });
+                    groups[key].items.push({ id: p.id, name: p.name, series: p.series, price: p.price, gaoxiong: p.gaoxiong, taizhong: p.taizhong, taipei: p.taipei });
                 });
                 // 卡片只顯示名稱、品項數、圖片，不顯示庫存：這些都沒變就不重畫，點卡片抓庫存時畫面才不會閃
                 // （搜尋結果會顯示庫存，搜尋中照樣重畫）
@@ -1367,7 +1375,7 @@
 
         function stockLeft(item) {
             const store = document.getElementById('store').value;
-            return (store === '高雄' ? item.gaoxiong : item.taizhong) - cartUse(item.id);
+            return storeStock(item, store) - cartUse(item.id);
         }
 
         // 品項卡（禮盒視窗用）：名稱、價格、扣掉購物車後的庫存
@@ -1578,7 +1586,7 @@
             card.className = 'product-card';
             if (cart[item.id]) card.classList.add('selected');
             const store = document.getElementById('store').value;
-            const stock = store === '高雄' ? item.gaoxiong : item.taizhong;
+            const stock = storeStock(item, store);
             const inCart = cartUse(item.id);
             const stockClass = stock - inCart <= 0 ? 'out' : stock - inCart <= 5 ? 'low' : '';
             card.innerHTML = `
@@ -1641,7 +1649,7 @@
             const msg = document.getElementById('npMessage');
             const fail = (text) => { msg.innerHTML = `<div class="message error">${esc(text)}</div>`; };
             const body = { category: val('npCategory'), series: val('npSeries'), name: val('npName'),
-                price: val('npPrice'), gaoxiong: val('npGaoxiong'), taizhong: val('npTaizhong') };
+                price: val('npPrice'), gaoxiong: val('npGaoxiong'), taizhong: val('npTaizhong'), taipei: val('npTaipei') };
             if (!body.name && !body.series) return fail('請至少填品項或口味/重量');
             const pass = document.getElementById('npPass').value;
             if (!pass) return fail('請輸入後台密碼');
@@ -2840,10 +2848,12 @@
             else if (tab === 'transfer') loadTransfers();
         }
 
-        // ============ 叫貨 → 出貨 → 進貨（兩家門市調貨）============
+        // ============ 叫貨 → 出貨 → 進貨（門市之間調貨）============
         const TF_STATUS = { requested: ['已叫貨', '#e67700'], shipped: ['已出貨・運送中', '#1c7ed6'], received: ['已進貨', '#2b8a3e'], cancelled: ['已取消', '#adb5bd'] };
         const myStore = () => document.getElementById('store').value;
-        const otherStore = () => (myStore() === '高雄' ? '台中' : '高雄');
+        // 可以叫貨的對象：其他門市（預設：高雄叫貨找台中，其他門市找高雄總部）
+        const otherStores = () => STORES.filter(s => s !== myStore());
+        const defaultFromStore = () => (myStore() === '高雄' ? '台中' : '高雄');
         let tfMode = null;       // 'request' | 'ship' | 'receive'
         let tfOrder = null;      // 出貨 / 進貨中的調貨單
 
@@ -2930,7 +2940,7 @@
             tfMode = 'request';
             tfOrder = null;
             fillTransferStaff();
-            document.getElementById('tfFormHead').innerHTML = `📝 <b>${esc(myStore())}</b> 叫貨<div class="hint-text">填要叫幾個，不需要的留空。送出後等${esc(otherStore())}出貨。</div>`;
+            document.getElementById('tfFormHead').innerHTML = `📝 <b>${esc(myStore())}</b> 叫貨，向 <select id="tfFrom">${otherStores().map(s => `<option value="${esc(s)}" ${s === defaultFromStore() ? 'selected' : ''}>${esc(storeName(s))}</option>`).join('')}</select> 叫<div class="hint-text">填要叫幾個，不需要的留空。送出後等對方門市出貨。</div>`;
             document.getElementById('tfStaffLabel').textContent = '叫貨人';
             document.getElementById('tfHint').textContent = '';
             document.getElementById('tfSaveBtn').textContent = `📝 送出叫貨`;
@@ -3008,9 +3018,10 @@
             if (tfMode === 'request') {
                 const items = inputs.filter(i => Number(i.value) > 0).map(i => ({ product_id: Number(i.dataset.key), qty: Number(i.value) }));
                 if (!items.length) return fail('請至少填一個商品要叫幾個');
+                const fromStore = document.getElementById('tfFrom')?.value || defaultFromStore();
                 path = '/api/pos/transfers';
-                body = { items, staff, note };
-                confirmText = `叫貨 ${items.length} 項、共 ${items.reduce((s, i) => s + i.qty, 0)} 個？`;
+                body = { items, staff, note, from_store: fromStore };
+                confirmText = `向${storeName(fromStore)}叫貨 ${items.length} 項、共 ${items.reduce((s, i) => s + i.qty, 0)} 個？`;
             } else {
                 const items = inputs.map(i => ({ id: Number(i.dataset.key), qty: i.value === '' ? 0 : Number(i.value) }));
                 const total = items.reduce((s, i) => s + i.qty, 0);
